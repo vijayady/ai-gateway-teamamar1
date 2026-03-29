@@ -1,0 +1,39 @@
+# Federated team workflow — calls the shared reusable workflow
+# in the central GenAI Lab repo. Pipeline logic is maintained centrally;
+# this file just wires up triggers, inputs, and secrets.
+
+name: Sync AI Gateway Config
+
+on:
+  push:
+    branches: [main]
+    paths: ["kong/**.yaml"]
+
+  pull_request:
+    branches: [main]
+    paths: ["kong/**.yaml"]
+
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate (PR)
+    if: github.event_name == 'pull_request'
+    uses: vijayady/pov-gen-ai-lab-FLTMNBL/.github/workflows/reusable-deck-sync.yml@main
+    with:
+      mode: validate
+      cp_name: ${{ vars.KONNECT_CP_NAME }}
+      konnect_addr: ${{ vars.KONNECT_ADDR }}
+    secrets:
+      konnect_token: ${{ secrets.KONNECT_TOKEN }}
+
+  sync:
+    name: Sync to Konnect
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    uses: vijayady/pov-gen-ai-lab-FLTMNBL/.github/workflows/reusable-deck-sync.yml@main
+    with:
+      mode: sync
+      cp_name: ${{ vars.KONNECT_CP_NAME }}
+      konnect_addr: ${{ vars.KONNECT_ADDR }}
+    secrets:
+      konnect_token: ${{ secrets.KONNECT_TOKEN }}

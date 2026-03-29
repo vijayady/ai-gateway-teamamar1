@@ -1,0 +1,206 @@
+openapi: 3.0.3
+info:
+  title: Kong AI Gateway - Chat API
+  description: >
+    AI Chat API exposed through Kong AI Gateway. Provides a unified interface
+    for chat completions across multiple LLM providers (OpenAI, Anthropic)
+    using the Kong AI Proxy Advanced plugin.
+  version: 1.0.0
+  contact:
+    name: GenAI Lab
+
+servers:
+  - url: https://{gateway_host}
+    description: Kong AI Gateway
+    variables:
+      gateway_host:
+        default: localhost:8000
+        description: Kong Gateway host and port
+
+security:
+  - apiKey: []
+
+paths:
+  /ai/openai:
+    post:
+      summary: Chat with OpenAI GPT-4o
+      description: >
+        Send a chat completion request routed to OpenAI GPT-4o via the
+        Kong AI Proxy Advanced plugin.
+      operationId: chatOpenAI
+      tags:
+        - Chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+            example:
+              messages:
+                - role: system
+                  content: You are a helpful assistant.
+                - role: user
+                  content: Hello, how are you?
+      responses:
+        "200":
+          description: Successful chat completion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Unauthorized - missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /ai/anthropic:
+    post:
+      summary: Chat with Anthropic Claude
+      description: >
+        Send a chat completion request routed to Anthropic Claude via the
+        Kong AI Proxy Advanced plugin.
+      operationId: chatAnthropic
+      tags:
+        - Chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+            example:
+              messages:
+                - role: system
+                  content: You are a helpful assistant.
+                - role: user
+                  content: Hello, how are you?
+      responses:
+        "200":
+          description: Successful chat completion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Unauthorized - missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Kong consumer API key for authentication
+
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - messages
+      properties:
+        messages:
+          type: array
+          description: The conversation messages.
+          items:
+            $ref: "#/components/schemas/Message"
+          minItems: 1
+
+    Message:
+      type: object
+      required:
+        - role
+        - content
+      properties:
+        role:
+          type: string
+          enum:
+            - system
+            - user
+            - assistant
+          description: The role of the message author.
+        content:
+          type: string
+          description: The content of the message.
+
+    ChatResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the chat completion.
+        model:
+          type: string
+          description: The model used for the completion.
+        choices:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+              message:
+                $ref: "#/components/schemas/Message"
+              finish_reason:
+                type: string
+                enum:
+                  - stop
+                  - length
+        usage:
+          type: object
+          properties:
+            prompt_tokens:
+              type: integer
+            completion_tokens:
+              type: integer
+            total_tokens:
+              type: integer
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Human-readable error message.
